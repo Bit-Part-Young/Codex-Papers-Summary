@@ -100,20 +100,25 @@ def mappings():
     return result, creators
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def run(get_mappings, description, summaries=SUMMARIES, renamed=RENAMED):
+    """Copy (source, target) pairs from get_mappings() and report the rest.
+
+    get_mappings returns (pairs, creators); creators maps each summary file
+    created by a session to that session's title.
+    """
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="show mappings without copying")
     parser.add_argument("--force", action="store_true", help="overwrite targets whose content differs from the source")
     args = parser.parse_args()
 
-    pairs, creators = mappings()
+    pairs, creators = get_mappings()
     sources = [source for source, _ in pairs]
     targets = [target for _, target in pairs]
     if len(set(sources)) != len(sources) or len(set(targets)) != len(targets):
         raise RuntimeError("Multiple sessions map to the same source or target")
 
     if not args.dry_run:
-        RENAMED.mkdir(exist_ok=True)
+        renamed.mkdir(exist_ok=True)
     copied, differing = 0, []
     for source, target in pairs:
         if target.exists() and filecmp.cmp(source, target, shallow=False):
@@ -126,7 +131,7 @@ def main():
         copied += 1
         print(f"{source.name} -> {target.name}")
 
-    unmatched = sorted(set(SUMMARIES.glob("*.md")) - set(sources))
+    unmatched = sorted(set(summaries.glob("*.md")) - set(sources))
     for path in unmatched:
         creator = f" (session title: {creators[path]})" if path in creators else ""
         print(f"Unmatched source: {path.name}{creator}")
@@ -135,6 +140,10 @@ def main():
         print(f"Kept ({note}; --force overwrites): {target.name}")
     action = "Would copy" if args.dry_run else "Copied"
     print(f"{len(pairs)} mapped, {action.lower()} {copied}, {len(differing)} differing, {len(unmatched)} unmatched")
+
+
+def main():
+    run(mappings, __doc__)
 
 
 if __name__ == "__main__":

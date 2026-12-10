@@ -207,7 +207,7 @@ description: 用户提供材料科学或凝聚态物理论文 PDF，或要求翻
 
 文件输出：
 
-- 保存到当前项目的 `2-summaries/` 目录（后续由 `map_codex_paper_sessions.py` 按 Codex 对话名称重映射）。
+- 保存到当前项目的 `2-summaries/` 目录（后续由 `map_codex_paper_sessions.py` 按 Codex 对话名称重映射到 `3-summaries-renamed/`）。
 - 文件名：`文献总结_[论文中文标题]_[年份].md`，方括号表示待替换内容，不保留在实际文件名中；文件名避免空格和特殊字符。
 - 追加内容时保留已有内容。
 - 完成后，在对话中明确给出生成的 Markdown 文件路径。
