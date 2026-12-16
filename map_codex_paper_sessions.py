@@ -21,15 +21,54 @@ SUMMARIES = PROJECT / "2-summaries"
 RENAMED = PROJECT / "3-summaries-renamed"
 CODEX = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 PREFIX = "文献总结 - "
+# Sessions and 2-summaries/ files handled manually in 3-summaries-renamed/
+# (e.g. truncated/missing year, missing prefix, or unnamed sessions). Ignored
+# here so re-running the script neither recreates bad names nor reports them.
+IGNORED_SESSIONS = {
+    "01a1c195-3b80-7300-b92f-188a6861a6f1",  # truncated at 60 chars (- 2…)
+    "01a13e2c-2cf4-7481-86dc-943631ffab4a",  # missing year (- 2026)
+    "01a11a72-fb8a-7cf3-8079-41127bd141a3",  # missing year (- 2020)
+    "01a1cef3-1133-77b1-b1dd-045d1394a3b6",  # missing "文献总结 - " prefix
+    "01a1f1ee-7274-71b3-b85b-acf7ed41721c",  # unnamed session (NbTaTi/NbTaTiV creep, 2026)
+    "01a1f1ec-6c3d-7560-b9ef-825a8eb57f16",  # unnamed session (Vanadium strengthening, 2020)
+}
+IGNORED_SOURCES = {
+    "文献总结_Al-Ti、Al-Ta、Al-Zr、Al-Nb和Al-Hf二元金属间化合物体系的修正嵌入原子法原子间势_2022.md",
+    "文献总结_难熔复杂浓集合金中的短程有序位错迁移率与断裂抗力_2026.md",
+    "文献总结_模型FCC高熵合金中的化学短程有序强化_2020.md",
+    "文献总结_利用机器学习原子间势研究MoCrTiAl难熔高熵合金中的有序化_2026.md",
+    "文献总结_NbTaTi和NbTaTiV难熔复杂浓集合金的拉伸蠕变性能_2026.md",
+    "文献总结_钒是面心立方和体心立方高熵合金的最佳强化元素_2020.md",
+}
 # A summary counts as created by a session only if the session added it
 # (FileChange "add", which covers apply_patch), wrote it with ``cat > file`` or
-# renamed it with ``mv old file``. Mere mentions, e.g. in ``ls`` output of
-# later sessions, do not count.
+# renamed it with ``mv old file`` (including via a shell variable) or an inline
+# Python rename (``new = Path(...); new.write_text(...); old.unlink()``).
+# Mere mentions, e.g. in ``ls`` output of later sessions, do not count.
 WRITE_RE = re.compile(
     r"(?:^|&&|;)\s*(?:cat\s+>(?!>)|mv\s+(?:'[^']*'|\"[^\"]*\"|\S+)\s+)"
     r"\s*(['\"]?)([^'\"\s]*2-summaries/[^'\"\n]+?\.md)\1",
     re.M,
 )
+SH_VAR_RE = re.compile(
+    r"(?:^|&&|;)\s*([A-Za-z_]\w*)=(['\"]?)([^'\"\s;]*2-summaries/[^'\"\n]+?\.md)\2",
+    re.M,
+)
+PY_PATH_RE = re.compile(
+    r"\b([A-Za-z_]\w*)\s*=\s*Path\(\s*(['\"])([^'\"\n]*2-summaries/[^'\"\n]+?\.md)\2\s*\)"
+)
+
+
+def extract_written_paths(script):
+    expanded = script
+    for var, _, val in SH_VAR_RE.findall(script):
+        expanded = expanded.replace(f"${{{var}}}", val).replace(f"${var}", val)
+    found = {match.group(2) for match in WRITE_RE.finditer(expanded)}
+    if ".unlink(" in script:
+        for var, _, val in PY_PATH_RE.findall(script):
+            if re.search(rf"\b{re.escape(var)}\.write_(?:text|bytes)\s*\(", script):
+                found.add(val)
+    return found
 
 
 def read_lines(log):
@@ -71,7 +110,7 @@ def session_info(log):
         elif item.get("type") == "CommandExecution":
             command = item.get("command")
             script = command[-1] if isinstance(command, list) and command else ""
-            names.update(match.group(2) for match in WRITE_RE.finditer(str(script)))
+            names.update(extract_written_paths(str(script)))
 
     paths = {SUMMARIES / Path(name).name for name in names if Path(name).parent.name == SUMMARIES.name}
     return meta.get("id"), {path for path in paths if path.suffix == ".md" and path.is_file()}
@@ -86,6 +125,9 @@ def mappings():
     result, creators = [], {}
     for log in logs:
         session_id, paths = session_info(log)
+        if session_id in IGNORED_SESSIONS:
+            continue
+        paths = {path for path in paths if path.name not in IGNORED_SOURCES}
         title = names.get(session_id, "").strip()
         for path in paths:
             creators[path] = title
@@ -100,7 +142,7 @@ def mappings():
     return result, creators
 
 
-def run(get_mappings, description, summaries=SUMMARIES, renamed=RENAMED):
+def run(get_mappings, description, summaries=SUMMARIES, renamed=RENAMED, ignored_sources=()):
     """Copy (source, target) pairs from get_mappings() and report the rest.
 
     get_mappings returns (pairs, creators); creators maps each summary file
@@ -131,7 +173,8 @@ def run(get_mappings, description, summaries=SUMMARIES, renamed=RENAMED):
         copied += 1
         print(f"{source.name} -> {target.name}")
 
-    unmatched = sorted(set(summaries.glob("*.md")) - set(sources))
+    ignored = {summaries / name for name in ignored_sources}
+    unmatched = sorted(set(summaries.glob("*.md")) - set(sources) - ignored)
     for path in unmatched:
         creator = f" (session title: {creators[path]})" if path in creators else ""
         print(f"Unmatched source: {path.name}{creator}")
@@ -143,7 +186,7 @@ def run(get_mappings, description, summaries=SUMMARIES, renamed=RENAMED):
 
 
 def main():
-    run(mappings, __doc__)
+    run(mappings, __doc__, ignored_sources=IGNORED_SOURCES)
 
 
 if __name__ == "__main__":

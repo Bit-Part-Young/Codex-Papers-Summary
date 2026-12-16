@@ -26,6 +26,8 @@ RENAMED = PROJECT / "4-summaries-renamed-gemini"
 # Conversations before the split wrote to 2-summaries/; those files were moved
 # to 2-summaries-gemini/ under the same names.
 SOURCE_DIRS = {SUMMARIES.name, "2-summaries"}
+IGNORED_CONVERSATIONS = set()
+IGNORED_SOURCES = set()
 # Same as the Codex WRITE_RE (cat > file, mv old file), for either directory.
 WRITE_RE = re.compile(
     r"(?:^|&&|;)\s*(?:cat\s+>(?!>)|mv\s+(?:'[^']*'|\"[^\"]*\"|\S+)\s+)"
@@ -107,7 +109,9 @@ def mappings():
     result, creators = [], {}
     for db in sorted((ANTIGRAVITY / "conversations").glob("*.db")):
         conv_id = db.stem
-        paths = created_files(db)
+        if conv_id in IGNORED_CONVERSATIONS:
+            continue
+        paths = {path for path in created_files(db) if path.name not in IGNORED_SOURCES}
         title = names.get(conv_id, "").strip()
         for path in paths:
             creators[path] = title
@@ -123,7 +127,7 @@ def mappings():
 
 
 def main():
-    run(mappings, __doc__, SUMMARIES, RENAMED)
+    run(mappings, __doc__, SUMMARIES, RENAMED, ignored_sources=IGNORED_SOURCES)
 
 
 if __name__ == "__main__":
