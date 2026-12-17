@@ -280,3 +280,47 @@ $$\text{Irradiation hardening}(\%) = \frac{H_{\text{irradiation}} - H_{\text{uni
 实验观察结果进一步得到了 MD 模拟的支持，模拟揭示了级联弛豫过程中局域 Al–Zr 化学关联的瞬态破坏与部分恢复。强烈的负 Al–Zr 混合焓（约 $-44\text{ kJ/mol}$）表明了对 Al–Zr 化学关联的热力学偏好，而位移级联期间增强的原子迁移率可能促进局域化学重分布。结合辐照后富 Al/Zr 区域的 APT 观察结果，这些发现表明局域化学有序在辐照诱导的原子重排过程中可以被部分保留或恢复。
 
 同时，级联模拟表明，更强的预存局域化学有序显著减少了残余 FPs 及相关缺陷团簇的累积。这一行为与 LRO 状态下观察到的更小且更少量的氦泡、辐照诱导位错环累积的大幅减少以及有限的辐照硬化相一致。尽管局域化学重组对缺陷复合的直接贡献仍有待确立，但这些发现共同支持了化学有序在保持 BCC RMPEAs 优良力学性能的同时增强耐辐照性能的积极作用。
+
+---
+
+## 附件内容翻译
+
+### Supplementary materials（补充材料）
+
+图 S1：铸态 $\text{Al}_8(\text{HfNbTiZr})_{92}$（SRO）、轧制态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$（MRO）和 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$（LRO）合金的微观结构表征。（a，d）铸态 $\text{Al}_8(\text{HfNbTiZr})_{92}$，（b，e）热轧态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$，以及（c，f）铸态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$（Gao et al., 2026a; Gao et al., 2026b）。
+
+图 S2：双束离子辐照实验装置及辐照条件的示意图。
+
+图 S3：EBSD 表征与纳米压痕测试。（a–b）纳米压痕区域的 EBSD 图，覆盖至少十个晶粒以确保具有代表性的力学响应。（c）载荷控制纳米压痕加载函数，加载时间为 4 s，最大载荷为 10 mN，保载时间为 2 s，卸载时间为 4 s。
+
+图 S4：[001] 取向 FIB 样品的制备过程。（a）用于晶粒取向识别的 EBSD 成像。（b）基于 EBSD 数据选择用于 FIB 切片的特定角度。（c）薄片的 FIB 切割。（d）减薄至约 80 nm 的厚度。
+
+图 S5：双束 He 和 Fe 离子辐照下（a）$\text{Al}_8(\text{HfNbTiZr})_{92}$ 和（b）$\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 中 SRIM 模拟的位移损伤（dpa）随深度的变化。
+
+图 S6：双束辐照下 $\text{Al}_8(\text{HfNbTiZr})_{92}$ 和 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 中 SRIM 计算的随深度变化的 He 浓度分布。
+
+图 S7：铸态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 在未辐照、3.2 dpa 和 6.4 dpa 状态下的连续刚度测量。
+
+图 S8：FIB 切片后纳米压痕区域的截面 TEM 观察，显示压痕下方压痕影响区的范围。
+
+图 S9：铸态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 在 3.2 dpa 下纳米压痕测量的统计分析与重复性。（a）带有线性拟合和 95% 置信带的硬度–深度分布。（b）在未辐照状态下使用额外 100 个压痕进行的独立重复性测试。
+
+图 S10：辐照后 SRO、MRO 和 LRO 状态下的氦泡尺寸分布。（a–c）显示氦泡分布的欠焦 TEM 图像。（d–f）氦泡尺寸的统计分布。
+
+图 S11：重度损伤区中的位错环。（a，d）TEM 图像；（b，e）识别出的位错环；（c，f）SRO 和 MRO 的直径分布。（a–c）SRO 和（d–f）MRO。
+
+图 S12：双束条件下拍摄的明场 STEM 图像。（a）沿 [001] 晶带轴采集的 SAED 花样。（b–d）在双束条件下记录的明场 STEM 图像。
+
+图 S13：已辐照 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 中氦泡阻碍位错运动。（a–b）$\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 中纳米压痕压痕下方由 FIB 制备的截面。（c）揭示氦泡对位错钉扎作用的 TEM 观察。
+
+图 S14：铸态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 的初始有序相形貌。（a，b）来自两个随机选取区域的暗场 TEM 图像（Gao et al., 2026b）。
+
+图 S15：铸态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 辐照至 3.2 dpa 后的微观结构。（a）欠焦 TEM 图像；（b，c）来自两个随机选取区域的暗场 TEM 图像。
+
+图 S16：铸态 $\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 辐照至 6.4 dpa 后的微观结构。（a）欠焦 TEM 图像；（b，c）来自两个随机选取区域的暗场 TEM 图像。
+
+---
+
+表 S1：BCC RMPEAs 中常用元素对的计算混合焓（$\Delta H_{\text{mix}}$，kJ/mol）。
+
+表 S2：$\text{Al}_{12}(\text{HfNbTiZr})_{88}$ 中各组元元素的均方位移（MSD）斜率、扩散系数和特征扩散长度。Run 1–5 为五次独立的分子动力学计算。
