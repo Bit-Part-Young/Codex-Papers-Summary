@@ -12,7 +12,9 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -21,6 +23,9 @@ SUMMARIES = PROJECT / "2-summaries"
 RENAMED = PROJECT / "3-summaries-renamed"
 CODEX = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 PREFIX = "文献总结 - "
+CACHE_PATH = RENAMED / ".map-state"
+CACHE_VERSION = 1
+UUID_RE = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$", re.I)
 # Sessions and 2-summaries/ files handled manually in 3-summaries-renamed/
 # (e.g. truncated/missing year, missing prefix, or unnamed sessions). Ignored
 # here so re-running the script neither recreates bad names nor reports them.
@@ -71,11 +76,43 @@ def extract_written_paths(script):
     return found
 
 
-def read_lines(log):
+def read_bytes(log):
     if log.suffix == ".zst":
         result = subprocess.run(["zstd", "-dcq", str(log)], capture_output=True, check=True)
-        return result.stdout.decode("utf-8", "ignore").splitlines()
-    return log.read_text(encoding="utf-8", errors="ignore").splitlines()
+        return result.stdout
+    return log.read_bytes()
+
+
+def thread_cwds():
+    db = CODEX / "state_5.sqlite"
+    if not db.is_file():
+        return {}
+    try:
+        with sqlite3.connect(f"{db.as_uri()}?mode=ro", uri=True) as conn:
+            return dict(conn.execute("SELECT id, cwd FROM threads"))
+    except sqlite3.Error:
+        return {}
+
+
+def load_cache():
+    try:
+        data = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("version") == CACHE_VERSION and isinstance(data.get("logs"), dict):
+            return data["logs"]
+    except (OSError, json.JSONDecodeError, ValueError):
+        pass
+    return {}
+
+
+def save_cache(entries):
+    if not RENAMED.is_dir():
+        return
+    try:
+        tmp = CACHE_PATH.with_suffix(".map-state.tmp")
+        tmp.write_text(json.dumps({"version": CACHE_VERSION, "logs": entries}, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(CACHE_PATH)
+    except OSError:
+        pass
 
 
 def final_names():
@@ -88,16 +125,24 @@ def final_names():
     return names
 
 
-def session_info(log):
-    lines = read_lines(log)
-    meta = json.loads(lines[0]).get("payload", {}) if lines else {}
+def scan_log(log):
+    raw = read_bytes(log)
+    first_nl = raw.find(b"\n")
+    first_line = raw if first_nl == -1 else raw[:first_nl]
+    meta = json.loads(first_line).get("payload", {}) if first_line else {}
     if meta.get("cwd") != str(PROJECT):
-        return None, set()
+        return None, []
+
+    needle = f"{SUMMARIES.name}/".encode("utf-8")
+    if needle not in raw:
+        return meta.get("id"), []
 
     names = set()
-    for line in lines:
+    for bline in raw.splitlines():
+        if needle not in bline:
+            continue
         try:
-            payload = json.loads(line).get("payload", {})
+            payload = json.loads(bline).get("payload", {})
         except json.JSONDecodeError:
             continue
         item = payload.get("item") if isinstance(payload, dict) else None
@@ -112,8 +157,14 @@ def session_info(log):
             script = command[-1] if isinstance(command, list) and command else ""
             names.update(extract_written_paths(str(script)))
 
-    paths = {SUMMARIES / Path(name).name for name in names if Path(name).parent.name == SUMMARIES.name}
-    return meta.get("id"), {path for path in paths if path.suffix == ".md" and path.is_file()}
+    filenames = sorted(
+        {
+            Path(name).name
+            for name in names
+            if Path(name).parent.name == SUMMARIES.name and Path(name).suffix == ".md"
+        }
+    )
+    return meta.get("id"), filenames
 
 
 def mappings():
@@ -121,13 +172,49 @@ def mappings():
         raise RuntimeError("Codex session records or 2-summaries directory not found")
 
     names = final_names()
+    cwds = thread_cwds()
+    target_cwd = str(PROJECT)
     logs = sorted(CODEX.glob("sessions/**/*.jsonl*")) + sorted(CODEX.glob("archived_sessions/*.jsonl*"))
-    result, creators = [], {}
+
+    candidates = []
     for log in logs:
-        session_id, paths = session_info(log)
-        if session_id in IGNORED_SESSIONS:
+        match = UUID_RE.search(log.name.split(".jsonl", 1)[0])
+        sid = match.group(1) if match else None
+        if sid in IGNORED_SESSIONS:
             continue
-        paths = {path for path in paths if path.name not in IGNORED_SOURCES}
+        if sid in cwds and cwds[sid] != target_cwd:
+            continue
+        candidates.append(log)
+
+    cache = load_cache()
+    parsed = {}
+    to_scan = []
+    stats = {}
+    for log in candidates:
+        st = log.stat()
+        key = str(log)
+        stats[key] = (st.st_mtime_ns, st.st_size)
+        cached = cache.get(key)
+        if cached and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+            parsed[key] = (cached[2], cached[3])
+        else:
+            to_scan.append(log)
+
+    if to_scan:
+        with ThreadPoolExecutor() as pool:
+            for log, info in zip(to_scan, pool.map(scan_log, to_scan)):
+                parsed[str(log)] = info
+
+    new_cache = {key: [stats[key][0], stats[key][1], parsed[key][0], parsed[key][1]] for key in stats}
+    if to_scan or len(new_cache) != len(cache):
+        save_cache(new_cache)
+
+    result, creators = [], {}
+    for log in candidates:
+        session_id, filenames = parsed[str(log)]
+        if not session_id or session_id in IGNORED_SESSIONS:
+            continue
+        paths = {SUMMARIES / name for name in filenames if name not in IGNORED_SOURCES and (SUMMARIES / name).is_file()}
         title = names.get(session_id, "").strip()
         for path in paths:
             creators[path] = title
